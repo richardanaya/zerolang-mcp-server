@@ -24,16 +24,32 @@ zero build
 
 The default `elf64-pie` template is a 128-byte leaf whose envelope reads stdin and prints a decimal integer. That ABI cannot emit JSON-RPC. The working path is the one used by `examples/pingpong`: hand-author a standalone ELF in hex, `zero pack --executable`, and keep `allowed_syscalls` in `project.json`. The shipped skill says never to hand-edit `project.json`, and no CLI flag writes `allowed_syscalls`.
 
-### 2. Verified project run and `zero verify --project` reject the standalone image
+### 2. `zero verify --project` can clear the envelope, and `zero run-elf` cannot
 
-`zero verify-elf --layout standalone --require-guard-gaps` accepts `mcp-server/app`. The project commands do not pass that layout:
+`zero verify-elf --layout standalone --require-guard-gaps` accepts `mcp-server/app`. The default project verify still assumes the pinned envelope:
 
 ```text
 zero verify --project mcp-server
 elf-envelope: the envelope byte at offset 0 is not the pinned byte
+```
 
+`zero verify --project` does accept `--layout standalone`. That clears `elf-envelope` and the ELF check reports `verified`. The command still fails, because range verification then applies the `zerolang-func-v2` leaf rules:
+
+```text
+zero verify --project mcp-server --layout standalone
+range server_main: syscall: raw system calls are not part of the zerolang-func-v2 profile
+```
+
+The same run also reports `skip_ws` as a verified leaf, and `find_key`, `parse_i64`, and `match_quoted` as `non-monotone-back-edge`.
+
+`zero run-elf` has no `--layout` flag. Passing one is a usage error. With `--project`, it always verifies the image as an envelope program:
+
+```text
 zero run-elf --elf mcp-server/app --project mcp-server
 elf-envelope: the envelope byte at offset 0 is not the pinned byte
+
+zero run-elf --elf mcp-server/app --project mcp-server --layout standalone
+usage: --layout
 ```
 
 `zero run-elf --unverified` does run the server and returns a valid `initialize` result, with `"verified": false`. A verified stdio session through the ZeroLang runner is therefore unavailable for this image.
@@ -87,22 +103,24 @@ The stdio server only needs `read`, `write`, and `exit_group`. Those three are a
 
 ## Major friction
 
-### 4. JSON, strings, and allocation are hand-written machine code
+### 4. JSON and HTTP are hand-written; string and arena catalog bundles already exist
 
-There is no JSON parser, string builder, or heap helper in the authoring path used here. Request handling is a scan for quoted keys, a quoted-method compare, and an integer parse. Response bodies are fixed rodata fragments with the request `id` and tool result spliced in by separate `write` syscalls.
+There is no JSON parser or HTTP catalog. Request handling in these images is a scan for quoted keys, a quoted-method compare, and an integer parse. Response bodies are fixed rodata fragments with the request `id` and tool result spliced in by separate `write` syscalls.
 
-That is enough for compact MCP messages. It is not a general JSON implementation:
+ZeroLang does ship 95 verified catalog bundles for strings, integer parsing and formatting, memory operations, and arena allocation. The set includes `catalog/core/strlen`, `memchr`, `memcpy`, `parse_i64_dec`, `fmt_i64_dec`, `catalog/arena/alloc`, and `catalog/sys/write_all`. This experiment did not place those bundles.
+
+Two constraints kept them out of the standalone images. `zero catalog place` requires a published project revision; a project with no published revision that names a placement is `placement-untrusted`. And in an `allowed_syscalls` image, a returning authored helper still cannot write memory (Section 6). `memcpy` and `fmt_i64_dec` are `mem_write` routines, so copying those bytes into an authored returning range still hits that rule.
+
+The hand-written MCP subset is enough for compact messages. It is not a general JSON implementation:
 
 - request lines are capped at 3056 bytes
 - `id` copy stops at comma, `}`, or space
 - object structure is not validated beyond a leading `{` and a `method` key
 - `echo` copies a backslash and the next byte; it does not implement the full JSON escape set
 
-`mmap` exists in the syscall tables, but a growable buffer would still have to be written as hex and kept inside the standalone verifier rules.
+### 5. These scanner loops fail `verify-leaf` as written
 
-### 5. Leaf proofs reject the JSON helpers that the image needs
-
-`skip_ws` verifies as a leaf. The other helpers do not, under `zerolang-func-v2` or `zerolang-module-v1`:
+`skip_ws` verifies as a leaf. `find_key`, `parse_i64`, and `match_quoted` do not, under `zerolang-func-v2` or `zerolang-module-v1`:
 
 ```text
 find_key:     non-monotone-back-edge  counter r11  offset 134
@@ -110,9 +128,11 @@ parse_i64:    non-monotone-back-edge  counter rdx  offset 50
 match_quoted: non-monotone-back-edge  counter r10  offset 43
 ```
 
-`zero verify --project` reports the same three failures, plus `syscall: raw system calls are not part of the zerolang-func-v2 profile` for `server_main`. The standalone ELF verifier does not require those leaf loop proofs. The result is a split: the image can be accepted as a whole program while the routines that parse MCP requests remain unproved.
+Those three helpers take a caller-supplied index or bound in `rdx`, `r9`, or `rcx`. At leaf entry those registers are `top`, so the verifier cannot bound the loop counter. Scanners that start from the leaf buffer and length do pass `verify-leaf`: `skip_ws`, `examples/pingpong`'s `http_eoh_scan`, and `catalog/core/parse_i64_dec`. A multi-parameter helper can also be checked with a contract, via `zero catalog verify --contract`.
 
-`zero --experimental=prove` can prove a pure leaf against a `zerolang-spec-v1` spec and proof hints. `server_main` contains `syscall` and a non-terminating read loop, which pingpong already documents as outside that prover. Proving the scanners would mean writing specs and loop invariants for every helper, with no project command that attaches those proofs to the standalone image.
+`zero verify --project --layout standalone` reports the same three failures, plus `syscall: raw system calls are not part of the zerolang-func-v2 profile` for `server_main`. The standalone ELF verifier does not require those leaf loop proofs. The image can be accepted as a whole program while these authored scanners remain unproved.
+
+`zero --experimental=prove` can prove a pure leaf against a `zerolang-spec-v1` spec and proof hints. `server_main` contains `syscall` and a non-terminating read loop, which pingpong already documents as outside that prover.
 
 ### 6. `syscall` does not terminate fallthrough, and helper returns are tightly constrained
 
@@ -148,7 +168,7 @@ A wrong port immediate is silent. `0x224b` is port 8779, not 8787. The server li
 
 Still out of reach in this image: concurrent connections and `epoll`, SSE response streams, TLS, chunked transfer encoding, and a command-line port argument. `verify-elf` would allow the `epoll` and `shutdown` syscall numbers. The missing pieces are the connection table, the parser state per client, and a guest runner that can execute those syscalls.
 
-### 8. Profiles and templates do not match a protocol server
+### 8. Leaf caps govern `verify-leaf` and `write`, not standalone `verify-elf`
 
 | Profile | Bytes | Frame |
 | --- | --- | --- |
@@ -156,7 +176,9 @@ Still out of reach in this image: concurrent connections and `epoll`, SSE respon
 | `zerolang-func-v2` | 4096 | 512 |
 | `zerolang-module-v1` | 65536 | 4096 |
 
-This server's `server_main` is 1741 bytes and uses a `0x0d00` stack frame for the line buffer, id copy, and integer formatting. That frame is larger than `func-v2` and fits `module-v1`. Standalone `verify-elf` accepted the image with project ABI `zerolang-func-v2`, the same ABI pingpong uses with an 18 KiB frame. The leaf profiles still govern `verify-leaf` and `zero write`. A 130-byte leaf fails `capacity-overflow` at the 128-byte v1 limit. SIMD templates raise the leaf size and still forbid syscalls.
+The 128-byte and 4096-byte caps govern `verify-leaf` and `zero write`. A 130-byte leaf fails `capacity-overflow` at the 128-byte v1 limit. SIMD templates raise the leaf size and still forbid syscalls.
+
+Standalone `verify-elf` accepted larger frames under project ABI `zerolang-func-v2`: `0x4800` in `examples/pingpong`, and `0x0d00` in the stdio server. The HTTP `http_main` range is 3286 bytes, still under the 4096-byte `func-v2` capacity. The stdio `server_main` is 1741 bytes.
 
 ## Ergonomic paper cuts
 
@@ -176,8 +198,8 @@ Both packed files are `ELF 64-bit LSB pie executable, x86-64, statically linked`
 
 ## Highest-leverage ZeroLang changes
 
-1. **Standalone project commands.** Let `create`/`write` publish a syscall program, set `allowed_syscalls`, and make `zero verify --project` and `zero run-elf --project` use `--layout standalone` when the image is not the leaf envelope.
+1. **Standalone project commands.** Let `create`/`write` publish a syscall program and set `allowed_syscalls`. `zero verify --project --layout standalone` already clears the envelope check; `zero run-elf` still has no `--layout` flag and always verifies as an envelope program.
 2. **A guest syscall set that matches `verify-elf`.** `guest-exec` should be able to declare `socket`, `setsockopt`, `bind`, `listen`, `accept`, `accept4`, `poll`, `epoll_create1`, `epoll_ctl`, `epoll_wait`, and `shutdown`. `verify-elf` already accepts those names. Without that, the HTTP MCP image can be verified and run natively, and still cannot be executed under the ZeroLang runner.
 3. **An authoring layer above raw displacements.** Even a checked hex assembler for labels, `call`, and RIP-relative `lea` would remove the relocation work that dominated this server. The current rule that bytes are authored directly makes every protocol edit a manual relink.
-4. **Loop proofs for scanners that start at a caller-supplied index.** `find_key`, `parse_i64`, and `match_quoted` are the MCP parser. They fail `non-monotone-back-edge` even though `skip_ws`, which starts at zero, verifies. Protocol parsers need that shape.
-5. **A small verified byte-slice and JSON catalog.** Fixed rodata plus hand-written scans can answer this demo. A real MCP server needs bounded string copy, JSON escaping, and integer formatting as proved leaves that a syscall main is allowed to call.
+4. **Leaf entry for scanners that take a caller-supplied index.** `find_key`, `parse_i64`, and `match_quoted` fail `non-monotone-back-edge` because `rdx`, `r9`, and `rcx` start as `top` at leaf entry. `skip_ws`, pingpong's `http_eoh_scan`, and `catalog/core/parse_i64_dec` already pass `verify-leaf`. Multi-parameter helpers can use `zero catalog verify --contract`.
+5. **JSON and HTTP helpers, and catalog use inside standalone syscall images.** `catalog/core` and `catalog/arena` already cover string scans, integer parse and format, memory copy, and arena allocation. What is missing is a JSON or HTTP catalog, and a placement path that a standalone `allowed_syscalls` image can use without a prior published revision. A returning authored helper in that image still cannot write memory, so `memcpy` and `fmt_i64_dec` cannot simply be pasted in as authored leaves.
