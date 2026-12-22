@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "code": "packed",
+  "file": "/workspace/mcp-server/src/x86_64/mcp.hex",
+  "out": "/workspace/mcp-server/app",
+  "bytes": 6330,
+  "gaps": 3098,
+  "sha256": "sha256:1ac4c560da2e3ac26431cba51707f139b212b4cbabbed978b60fdb7f555d1cdb",
+  "executable": true
+}

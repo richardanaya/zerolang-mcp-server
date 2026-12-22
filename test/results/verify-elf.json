@@ -1,0 +1,508 @@
+{
+  "ok": true,
+  "code": "verified",
+  "message": "ELF64 image verified",
+  "offset": null,
+  "bytesHex": null,
+  "violatedInvariant": null,
+  "elf": {
+    "bytes": 6330,
+    "sha256": "sha256:1ac4c560da2e3ac26431cba51707f139b212b4cbabbed978b60fdb7f555d1cdb",
+    "type": 3,
+    "machine": 62,
+    "entry": 8192,
+    "segments": [
+      {
+        "index": 0,
+        "type": 1,
+        "flags": 4,
+        "perms": "r",
+        "file_offset": 0,
+        "vaddr": 0,
+        "file_size": 998,
+        "memory_size": 998,
+        "align": 4096
+      },
+      {
+        "index": 1,
+        "type": 1,
+        "flags": 5,
+        "perms": "rx",
+        "file_offset": 4096,
+        "vaddr": 8192,
+        "file_size": 2234,
+        "memory_size": 2234,
+        "align": 4096
+      },
+      {
+        "index": 2,
+        "type": 1685382481,
+        "flags": 6,
+        "perms": "rw",
+        "file_offset": 0,
+        "vaddr": 0,
+        "file_size": 0,
+        "memory_size": 0,
+        "align": 16
+      }
+    ],
+    "regions": [
+      {
+        "range_id": "server_main",
+        "kind": "authored",
+        "file_offset": 4096,
+        "vaddr": 8192,
+        "capacity": 1741,
+        "used_length": 1741,
+        "bytes": 1741,
+        "sha256": "sha256:091f03dee62027a8b23bd4f88b854a0f394a36fa57a5b48e9ed4a4d307f18488",
+        "audited": false
+      },
+      {
+        "range_id": "skip_ws",
+        "kind": "authored",
+        "file_offset": 5837,
+        "vaddr": 9933,
+        "capacity": 53,
+        "used_length": 53,
+        "bytes": 53,
+        "sha256": "sha256:cbe600646cd93ba7252c074ff96bb3ce32a4aac0b63a2805e8b7e4359be1cb4a",
+        "audited": false
+      },
+      {
+        "range_id": "find_key",
+        "kind": "authored",
+        "file_offset": 5890,
+        "vaddr": 9986,
+        "capacity": 308,
+        "used_length": 308,
+        "bytes": 308,
+        "sha256": "sha256:834cc12a97f68ce91d878568a838f68e29aacb48b04d5146023b561a06246a98",
+        "audited": false
+      },
+      {
+        "range_id": "parse_i64",
+        "kind": "authored",
+        "file_offset": 6198,
+        "vaddr": 10294,
+        "capacity": 64,
+        "used_length": 64,
+        "bytes": 64,
+        "sha256": "sha256:dee43ae0cb00fa70a8d879897fd790a681db97bf5e65bc84267809ae45b754d3",
+        "audited": false
+      },
+      {
+        "range_id": "match_quoted",
+        "kind": "authored",
+        "file_offset": 6262,
+        "vaddr": 10358,
+        "capacity": 68,
+        "used_length": 68,
+        "bytes": 68,
+        "sha256": "sha256:5a4221f69e25f14980092e60bc70adb927dc64fdc56491ad177fadd6d1eb8c9a",
+        "audited": false
+      }
+    ],
+    "envelope": {
+      "vaddr": 0,
+      "file_offset": 0,
+      "bytes": 0,
+      "sha256": ""
+    },
+    "hardening": {
+      "wx": true,
+      "nx_stack": true,
+      "guard_gaps": true,
+      "cet_ibt": false,
+      "cet_shstk": false,
+      "entry_endbr64": false
+    }
+  },
+  "syscalls": [
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4128,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:read",
+      "syscall_number": 0,
+      "syscall_name": "read"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4587,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4613,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4637,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4661,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4690,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4716,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4740,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 4764,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5085,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5111,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5135,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5157,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5181,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5205,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5260,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5286,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5310,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5390,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5447,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5479,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5503,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5532,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5558,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5582,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5606,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5630,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5654,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5683,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5709,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5733,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5757,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5786,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5810,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:write",
+      "syscall_number": 1,
+      "syscall_name": "write"
+    },
+    {
+      "span_id": "server_main",
+      "span_kind": "authored",
+      "file_offset": 5833,
+      "bytes_hex": "0f 05",
+      "encoding": "syscall",
+      "allowed": true,
+      "side_effect_class": "syscall:exit_group",
+      "syscall_number": 231,
+      "syscall_name": "exit_group"
+    }
+  ]
+}

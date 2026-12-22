@@ -1,0 +1,648 @@
+; zerolang-mcp — standalone static PIE ELF64 MCP stdio server (Linux x86-64)
+; Hand-authored x86-64 machine code. No compiler, assembler, or linker.
+; Layout:
+;   0x0000..0x00e7  ELF64 header + 3 program headers
+;   0x00e8..0x03e5  read-only JSON-RPC / MCP response fragments and match literals
+;   0x03e6..0x0fff  zero gap (page alignment)
+;   0x1000..        executable code, vaddr 0x2000, entry 0x2000
+;
+; Stack frame 0x0d00:
+;   +0x0000 line[3072]
+;   +0x0c00 id[128]
+;   +0x0c80 idlen
+;   +0x0c88 scratch byte
+;   +0x0c90 num[32]
+;   +0x0cb0 sum / format cursor
+;   +0x0cb8 numlen
+; Registers: r12=line length, r13=method value index, r14=id value index, rbx=scratch, r15=echo byte
+
+; === ELF64 Header ===
+0000: 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00  ; e_ident ELF64 LSB
+0010: 03 00 3e 00 01 00 00 00                          ; ET_DYN EM_X86_64
+0018: 00 20 00 00 00 00 00 00                          ; e_entry = 0x2000
+0020: 40 00 00 00 00 00 00 00                          ; e_phoff = 64
+0028: 00 00 00 00 00 00 00 00                          ; e_shoff = 0
+0030: 00 00 00 00 40 00 38 00 03 00 00 00 00 00 00 00  ; ehsize 64, phentsize 56, phnum 3
+
+; === PT_LOAD PF_R headers + rodata ===
+0040: 01 00 00 00 04 00 00 00
+0048: 00 00 00 00 00 00 00 00
+0050: 00 00 00 00 00 00 00 00
+0058: 00 00 00 00 00 00 00 00
+0060: e6 03 00 00 00 00 00 00                          ; p_filesz = 998
+0068: e6 03 00 00 00 00 00 00                          ; p_memsz = 998
+0070: 00 10 00 00 00 00 00 00
+
+; === PT_LOAD PF_R|PF_X code, filesz patched after helpers are placed ===
+0078: 01 00 00 00 05 00 00 00
+0080: 00 10 00 00 00 00 00 00
+0088: 00 20 00 00 00 00 00 00
+0090: 00 20 00 00 00 00 00 00
+0098: ba 08 00 00 00 00 00 00                          ; p_filesz = 2234 (0x08ba)
+00a0: ba 08 00 00 00 00 00 00                          ; p_memsz = 2234
+00a8: 00 10 00 00 00 00 00 00
+
+; === PT_GNU_STACK PF_R|PF_W ===
+00b0: 51 e5 74 64 06 00 00 00
+00b8: 00 00 00 00 00 00 00 00
+00c0: 00 00 00 00 00 00 00 00
+00c8: 00 00 00 00 00 00 00 00
+00d0: 00 00 00 00 00 00 00 00
+00d8: 00 00 00 00 00 00 00 00
+00e0: 10 00 00 00 00 00 00 00
+
+; === Rodata ===
+; PFX 22
+00e8: 7b 22 6a 73 6f 6e 72 70 63 22 3a 22 32 2e 30 22
+00f8: 2c 22 69 64 22 3a
+; INIT_TAIL 126
+00fe: 2c 22 72 65 73 75 6c 74 22 3a 7b 22 70 72 6f 74
+010e: 6f 63 6f 6c 56 65 72 73 69 6f 6e 22 3a 22 32 30
+011e: 32 34 2d 31 31 2d 30 35 22 2c 22 63 61 70 61 62
+012e: 69 6c 69 74 69 65 73 22 3a 7b 22 74 6f 6f 6c 73
+013e: 22 3a 7b 7d 7d 2c 22 73 65 72 76 65 72 49 6e 66
+014e: 6f 22 3a 7b 22 6e 61 6d 65 22 3a 22 7a 65 72 6f
+015e: 6c 61 6e 67 2d 6d 63 70 22 2c 22 76 65 72 73 69
+016e: 6f 6e 22 3a 22 30 2e 31 2e 30 22 7d 7d 7d
+; LIST_TAIL 342
+017c: 2c 22 72 65 73 75 6c 74 22 3a 7b 22 74 6f 6f 6c
+018c: 73 22 3a 5b 7b 22 6e 61 6d 65 22 3a 22 61 64 64
+019c: 22 2c 22 64 65 73 63 72 69 70 74 69 6f 6e 22 3a
+01ac: 22 41 64 64 20 74 77 6f 20 69 6e 74 65 67 65 72
+01bc: 73 20 61 20 61 6e 64 20 62 2e 22 2c 22 69 6e 70
+01cc: 75 74 53 63 68 65 6d 61 22 3a 7b 22 74 79 70 65
+01dc: 22 3a 22 6f 62 6a 65 63 74 22 2c 22 70 72 6f 70
+01ec: 65 72 74 69 65 73 22 3a 7b 22 61 22 3a 7b 22 74
+01fc: 79 70 65 22 3a 22 69 6e 74 65 67 65 72 22 7d 2c
+020c: 22 62 22 3a 7b 22 74 79 70 65 22 3a 22 69 6e 74
+021c: 65 67 65 72 22 7d 7d 2c 22 72 65 71 75 69 72 65
+022c: 64 22 3a 5b 22 61 22 2c 22 62 22 5d 7d 7d 2c 7b
+023c: 22 6e 61 6d 65 22 3a 22 65 63 68 6f 22 2c 22 64
+024c: 65 73 63 72 69 70 74 69 6f 6e 22 3a 22 52 65 74
+025c: 75 72 6e 20 74 68 65 20 74 65 78 74 20 61 72 67
+026c: 75 6d 65 6e 74 22 2c 22 69 6e 70 75 74 53 63 68
+027c: 65 6d 61 22 3a 7b 22 74 79 70 65 22 3a 22 6f 62
+028c: 6a 65 63 74 22 2c 22 70 72 6f 70 65 72 74 69 65
+029c: 73 22 3a 7b 22 74 65 78 74 22 3a 7b 22 74 79 70
+02ac: 65 22 3a 22 73 74 72 69 6e 67 22 7d 7d 2c 22 72
+02bc: 65 71 75 69 72 65 64 22 3a 5b 22 74 65 78 74 22
+02cc: 5d 7d 7d 5d 7d 7d
+; CALL_MID 45
+02d2: 2c 22 72 65 73 75 6c 74 22 3a 7b 22 63 6f 6e 74
+02e2: 65 6e 74 22 3a 5b 7b 22 74 79 70 65 22 3a 22 74
+02f2: 65 78 74 22 2c 22 74 65 78 74 22 3a 22
+; CALL_END 5
+02ff: 22 7d 5d 7d 7d
+; PARSE 75
+0304: 7b 22 6a 73 6f 6e 72 70 63 22 3a 22 32 2e 30 22
+0314: 2c 22 69 64 22 3a 6e 75 6c 6c 2c 22 65 72 72 6f
+0324: 72 22 3a 7b 22 63 6f 64 65 22 3a 2d 33 32 37 30
+0334: 30 2c 22 6d 65 73 73 61 67 65 22 3a 22 50 61 72
+0344: 73 65 20 65 72 72 6f 72 22 7d 7d
+; METH_TAIL 54
+034f: 2c 22 65 72 72 6f 72 22 3a 7b 22 63 6f 64 65 22
+035f: 3a 2d 33 32 36 30 31 2c 22 6d 65 73 73 61 67 65
+036f: 22 3a 22 4d 65 74 68 6f 64 20 6e 6f 74 20 66 6f
+037f: 75 6e 64 22 7d 7d
+; NL
+0385: 0a
+; NULL
+0386: 6e 75 6c 6c
+; keys and literals
+038a: 6d 65 74 68 6f 64
+0390: 69 64
+0392: 6e 61 6d 65
+0396: 61
+0397: 62
+0398: 74 65 78 74
+039c: 6e 6f 74 69 66 69 63 61 74 69 6f 6e 73 2f 69 6e
+03ac: 69 74 69 61 6c 69 7a 65 64
+03b5: 69 6e 69 74 69 61 6c 69 7a 65
+03bf: 74 6f 6f 6c 73 2f 6c 69 73 74
+03c9: 74 6f 6f 6c 73 2f 63 61 6c 6c
+03d3: 61 64 64
+03d6: 65 63 68 6f
+03da: 75 6e 6b 6e 6f 77 6e 20 74 6f 6f 6c
+
+; === server_main file 0x1000, no ret ===
+1000: 48 81 ec 00 0d 00 00         ; sub rsp, 0x0d00
+1007: 48 89 e5                     ; mov rbp, rsp
+100a: 4d 31 e4                     ; read_line: xor r12, r12
+100d: b8 00 00 00 00               ; read_byte: mov eax, 0
+1012: 31 ff                        ; xor edi, edi
+1014: 48 8d b5 88 0c 00 00         ; lea rsi, [rbp+0x0c88]
+101b: ba 01 00 00 00               ; mov edx, 1
+1020: 0f 05                        ; syscall read
+1022: 48 85 c0                     ; test rax, rax
+1025: 0f 8e 8e 06 00 00            ; jle eof
+102b: 0f b6 85 88 0c 00 00         ; movzx eax, byte [rbp+0x0c88]
+1032: 83 f8 0a                     ; cmp eax, 10
+1035: 0f 84 23 00 00 00            ; je got_line
+103b: 83 f8 0d                     ; cmp eax, 13
+103e: 0f 84 c9 ff ff ff            ; je read_byte
+1044: 49 81 fc f0 0b 00 00         ; cmp r12, 3056
+104b: 0f 83 bc ff ff ff            ; jae read_byte
+1051: 42 88 44 25 00               ; mov [rbp+r12], al
+1056: 49 ff c4                     ; inc r12
+1059: e9 af ff ff ff               ; jmp read_byte
+105e: 4d 85 e4                     ; got_line: test r12, r12
+1061: 0f 84 a3 ff ff ff            ; jz read_line
+1067: 48 89 ef                     ; mov rdi, rbp
+106a: 4c 89 e6                     ; mov rsi, r12
+106d: e8 5b 06 00 00               ; call skip_ws
+1072: 4c 39 e0                     ; cmp rax, r12
+1075: 0f 83 09 06 00 00            ; jae parse_err
+107b: 80 7c 05 00 7b               ; cmp byte [rbp+rax], '{'
+1080: 0f 85 fe 05 00 00            ; jne parse_err
+1086: 48 89 ef                     ; mov rdi, rbp
+1089: 4c 89 e6                     ; mov rsi, r12
+108c: 48 8d 15 f7 e2 ff ff         ; lea rdx, [rip+K_METHOD]
+1093: b9 06 00 00 00               ; mov ecx, 6
+1098: e8 65 06 00 00               ; call find_key
+109d: 48 83 f8 ff                  ; cmp rax, -1
+10a1: 0f 84 dd 05 00 00            ; je parse_err
+10a7: 49 89 c5                     ; mov r13, rax
+10aa: 48 89 ef                     ; mov rdi, rbp
+10ad: 4c 89 e6                     ; mov rsi, r12
+10b0: 4c 89 ea                     ; mov rdx, r13
+10b3: 4c 8d 05 e2 e2 ff ff         ; lea r8, [rip+M_INITED]
+10ba: 41 b9 19 00 00 00            ; mov r9d, 25
+10c0: e8 b1 07 00 00               ; call match_quoted
+10c5: 48 85 c0                     ; test rax, rax
+10c8: 0f 85 3c ff ff ff            ; jnz read_line
+10ce: 48 89 ef                     ; mov rdi, rbp
+10d1: 4c 89 e6                     ; mov rsi, r12
+10d4: 48 8d 15 b5 e2 ff ff         ; lea rdx, [rip+K_ID]
+10db: b9 02 00 00 00               ; mov ecx, 2
+10e0: e8 1d 06 00 00               ; call find_key
+10e5: 49 89 c6                     ; mov r14, rax
+10e8: 48 c7 85 80 0c 00 00 00 00 00 00 ; mov qword [rbp+0x0c80], 0
+10f3: 48 83 f8 ff                  ; cmp rax, -1
+10f7: 0f 84 52 00 00 00            ; je id_missing
+10fd: 4c 89 f2                     ; mov rdx, r14
+1100: 48 31 c9                     ; xor rcx, rcx
+1103: 4c 39 e2                     ; id_copy: cmp rdx, r12
+1106: 0f 83 37 00 00 00            ; jae id_done
+110c: 0f b6 44 15 00               ; movzx eax, byte [rbp+rdx]
+1111: 83 f8 2c                     ; cmp eax, ','
+1114: 0f 84 29 00 00 00            ; je id_done
+111a: 83 f8 7d                     ; cmp eax, '}'
+111d: 0f 84 20 00 00 00            ; je id_done
+1123: 83 f8 20                     ; cmp eax, ' '
+1126: 0f 84 17 00 00 00            ; je id_done
+112c: 88 84 0d 00 0c 00 00         ; mov [rbp+rcx+0x0c00], al
+1133: 48 ff c1                     ; inc rcx
+1136: 48 ff c2                     ; inc rdx
+1139: 48 83 f9 7f                  ; cmp rcx, 127
+113d: 0f 82 c0 ff ff ff            ; jb id_copy
+1143: 48 89 8d 80 0c 00 00         ; id_done: mov [rbp+0x0c80], rcx
+114a: e9 15 00 00 00               ; jmp dispatch
+114f: e9 b6 fe ff ff               ; id_missing: jmp read_line
+1154: 90 90 90 90 90 90 90 90
+115c: 90 90 90 90 90 90 90 90
+1164: 48 89 ef                     ; dispatch: mov rdi, rbp
+1167: 4c 89 e6                     ; mov rsi, r12
+116a: 4c 89 ea                     ; mov rdx, r13
+116d: 4c 8d 05 41 e2 ff ff         ; lea r8, [rip+M_INIT]
+1174: 41 b9 0a 00 00 00            ; mov r9d, 10
+117a: e8 f7 06 00 00               ; call match_quoted
+117f: 48 85 c0                     ; test rax, rax
+1182: 0f 85 4d 00 00 00            ; jnz do_init
+1188: 48 89 ef                     ; mov rdi, rbp
+118b: 4c 89 e6                     ; mov rsi, r12
+118e: 4c 89 ea                     ; mov rdx, r13
+1191: 4c 8d 05 27 e2 ff ff         ; lea r8, [rip+M_LIST]
+1198: 41 b9 0a 00 00 00            ; mov r9d, 10
+119e: e8 d3 06 00 00               ; call match_quoted
+11a3: 48 85 c0                     ; test rax, rax
+11a6: 0f 85 90 00 00 00            ; jnz do_list
+11ac: 48 89 ef                     ; mov rdi, rbp
+11af: 4c 89 e6                     ; mov rsi, r12
+11b2: 4c 89 ea                     ; mov rdx, r13
+11b5: 4c 8d 05 0d e2 ff ff         ; lea r8, [rip+M_CALL]
+11bc: 41 b9 0a 00 00 00            ; mov r9d, 10
+11c2: e8 af 06 00 00               ; call match_quoted
+11c7: 48 85 c0                     ; test rax, rax
+11ca: 0f 85 d3 00 00 00            ; jnz do_call
+11d0: e9 48 04 00 00               ; jmp method_nf
+11d5: 48 8d 35 0c df ff ff         ; do_init: lea rsi, [rip+PFX]
+11dc: ba 16 00 00 00               ; mov edx, 22
+11e1: b8 01 00 00 00               ; mov eax, 1
+11e6: bf 01 00 00 00               ; mov edi, 1
+11eb: 0f 05                        ; syscall write
+11ed: 48 8d b5 00 0c 00 00         ; lea rsi, [rbp+0x0c00]
+11f4: 48 8b 95 80 0c 00 00         ; mov rdx, [rbp+0x0c80]
+11fb: b8 01 00 00 00
+1200: bf 01 00 00 00
+1205: 0f 05
+1207: 48 8d 35 f0 de ff ff         ; lea rsi, [rip+INIT_TAIL]
+120e: ba 7e 00 00 00               ; mov edx, 126
+1213: b8 01 00 00 00
+1218: bf 01 00 00 00
+121d: 0f 05
+121f: 48 8d 35 5f e1 ff ff         ; lea rsi, [rip+NL]
+1226: ba 01 00 00 00
+122b: b8 01 00 00 00
+1230: bf 01 00 00 00
+1235: 0f 05
+1237: e9 ce fd ff ff               ; jmp read_line
+123c: 48 8d 35 a5 de ff ff         ; do_list: lea rsi, [rip+PFX]
+1243: ba 16 00 00 00
+1248: b8 01 00 00 00
+124d: bf 01 00 00 00
+1252: 0f 05
+1254: 48 8d b5 00 0c 00 00
+125b: 48 8b 95 80 0c 00 00
+1262: b8 01 00 00 00
+1267: bf 01 00 00 00
+126c: 0f 05
+126e: 48 8d 35 07 df ff ff         ; lea rsi, [rip+LIST_TAIL]
+1275: ba 56 01 00 00               ; mov edx, 342
+127a: b8 01 00 00 00
+127f: bf 01 00 00 00
+1284: 0f 05
+1286: 48 8d 35 f8 e0 ff ff         ; lea rsi, [rip+NL]
+128d: ba 01 00 00 00
+1292: b8 01 00 00 00
+1297: bf 01 00 00 00
+129c: 0f 05
+129e: e9 67 fd ff ff               ; jmp read_line
+12a3: 48 89 ef                     ; do_call: mov rdi, rbp
+12a6: 4c 89 e6
+12a9: 48 8d 15 e2 e0 ff ff         ; lea rdx, [rip+K_NAME]
+12b0: b9 04 00 00 00
+12b5: e8 48 04 00 00               ; call find_key
+12ba: 48 83 f8 ff
+12be: 0f 84 c2 02 00 00            ; je tool_unknown
+12c4: 48 89 c3                     ; mov rbx, rax
+12c7: 48 89 ef
+12ca: 4c 89 e6
+12cd: 48 89 da
+12d0: 4c 8d 05 fc e0 ff ff         ; lea r8, [rip+T_ADD]
+12d7: 41 b9 03 00 00 00
+12dd: e8 94 05 00 00               ; call match_quoted
+12e2: 48 85 c0
+12e5: 0f 85 29 00 00 00            ; jnz do_add
+12eb: 48 89 ef
+12ee: 4c 89 e6
+12f1: 48 89 da
+12f4: 4c 8d 05 db e0 ff ff         ; lea r8, [rip+T_ECHO]
+12fb: 41 b9 04 00 00 00
+1301: e8 70 05 00 00               ; call match_quoted
+1306: 48 85 c0
+1309: 0f 85 4d 01 00 00            ; jnz do_echo
+130f: e9 72 02 00 00               ; jmp tool_unknown
+1314: 48 89 ef                     ; do_add: mov rdi, rbp
+1317: 4c 89 e6
+131a: 48 8d 15 75 e0 ff ff         ; lea rdx, [rip+K_A]
+1321: b9 01 00 00 00
+1326: e8 d7 03 00 00               ; call find_key
+132b: 48 89 c2
+132e: 48 89 ef
+1331: 4c 89 e6
+1334: e8 fd 04 00 00               ; call parse_i64
+1339: 48 89 85 b0 0c 00 00         ; mov [rbp+0x0cb0], rax
+1340: 48 89 ef
+1343: 4c 89 e6
+1346: 48 8d 15 4a e0 ff ff         ; lea rdx, [rip+K_B]
+134d: b9 01 00 00 00
+1352: e8 ab 03 00 00               ; call find_key
+1357: 48 89 c2
+135a: 48 89 ef
+135d: 4c 89 e6
+1360: e8 d1 04 00 00               ; call parse_i64
+1365: 48 03 85 b0 0c 00 00
+136c: 48 89 85 b0 0c 00 00
+1373: 48 8d bd b0 0c 00 00         ; lea rdi, [rbp+0x0cb0]
+137a: 48 89 fe
+137d: 4d 31 c0
+1380: 48 85 c0
+1383: 79 06                        ; jns abs_ready
+1385: 41 b8 01 00 00 00
+138b: 79 03                        ; jns abs_ready
+138d: 48 f7 d8
+1390: b9 0a 00 00 00
+1395: 48 31 d2                     ; fmt: xor rdx, rdx
+1398: 48 f7 f1
+139b: 80 c2 30
+139e: 48 ff ce
+13a1: 88 16
+13a3: 48 85 c0
+13a6: 75 ed                        ; jnz fmt
+13a8: 4d 85 c0
+13ab: 74 06                        ; jz fmt_done
+13ad: 48 ff ce
+13b0: c6 06 2d
+13b3: 48 89 f3                     ; fmt_done: mov rbx, rsi
+13b6: 48 8d 95 b0 0c 00 00
+13bd: 48 29 f2
+13c0: 48 89 95 b8 0c 00 00
+13c7: 48 8d 35 1a dd ff ff         ; lea rsi, [rip+PFX]
+13ce: ba 16 00 00 00
+13d3: b8 01 00 00 00
+13d8: bf 01 00 00 00
+13dd: 0f 05
+13df: 48 8d b5 00 0c 00 00
+13e6: 48 8b 95 80 0c 00 00
+13ed: b8 01 00 00 00
+13f2: bf 01 00 00 00
+13f7: 0f 05
+13f9: 48 8d 35 d2 de ff ff         ; lea rsi, [rip+CALL_MID]
+1400: ba 2d 00 00 00
+1405: b8 01 00 00 00
+140a: bf 01 00 00 00
+140f: 0f 05
+1411: 48 89 de
+1414: 48 8b 95 b8 0c 00 00
+141b: b8 01 00 00 00
+1420: bf 01 00 00 00
+1425: 0f 05
+1427: 48 8d 35 d1 de ff ff         ; lea rsi, [rip+CALL_END]
+142e: ba 05 00 00 00               ; mov edx, 5
+1433: b8 01 00 00 00
+1438: bf 01 00 00 00
+143d: 0f 05
+143f: 48 8d 35 3f df ff ff         ; lea rsi, [rip+NL]
+1446: ba 01 00 00 00
+144b: b8 01 00 00 00
+1450: bf 01 00 00 00
+1455: 0f 05
+1457: e9 ae fb ff ff               ; jmp read_line
+145c: 48 89 ef                     ; do_echo: mov rdi, rbp
+145f: 4c 89 e6
+1462: 48 8d 15 2f df ff ff         ; lea rdx, [rip+K_TEXT]
+1469: b9 04 00 00 00
+146e: e8 8f 02 00 00               ; call find_key
+1473: 48 89 c3
+1476: 48 8d 35 6b dc ff ff         ; lea rsi, [rip+PFX]
+147d: ba 16 00 00 00
+1482: b8 01 00 00 00
+1487: bf 01 00 00 00
+148c: 0f 05
+148e: 48 8d b5 00 0c 00 00
+1495: 48 8b 95 80 0c 00 00
+149c: b8 01 00 00 00
+14a1: bf 01 00 00 00
+14a6: 0f 05
+14a8: 48 8d 35 23 de ff ff         ; lea rsi, [rip+CALL_MID]
+14af: ba 2d 00 00 00
+14b4: b8 01 00 00 00
+14b9: bf 01 00 00 00
+14be: 0f 05
+14c0: 48 83 fb ff
+14c4: 0f 84 87 00 00 00            ; je echo_done
+14ca: 80 7c 1d 00 22
+14cf: 0f 85 7c 00 00 00            ; jne echo_done
+14d5: 48 ff c3                     ; inc rbx
+14d8: 4c 39 e3                     ; echo_loop: cmp rbx, r12
+14db: 0f 83 70 00 00 00            ; jae echo_done
+14e1: 0f b6 44 1d 00
+14e6: 83 f8 22
+14e9: 0f 84 62 00 00 00            ; je echo_done
+14ef: 41 89 c7
+14f2: 88 85 88 0c 00 00
+14f8: 48 8d b5 88 0c 00 00
+14ff: ba 01 00 00 00
+1504: b8 01 00 00 00
+1509: bf 01 00 00 00
+150e: 0f 05
+1510: 41 83 ff 5c
+1514: 0f 85 2f 00 00 00            ; jne echo_next
+151a: 48 ff c3
+151d: 4c 39 e3
+1520: 0f 83 2b 00 00 00            ; jae echo_done
+1526: 0f b6 44 1d 00
+152b: 88 85 88 0c 00 00
+1531: 48 8d b5 88 0c 00 00
+1538: ba 01 00 00 00
+153d: b8 01 00 00 00
+1542: bf 01 00 00 00
+1547: 0f 05
+1549: 48 ff c3                     ; echo_next: inc rbx
+154c: e9 87 ff ff ff               ; jmp echo_loop
+1551: 48 8d 35 a7 dd ff ff         ; echo_done: lea rsi, [rip+CALL_END]
+1558: ba 05 00 00 00
+155d: b8 01 00 00 00
+1562: bf 01 00 00 00
+1567: 0f 05
+1569: 48 8d 35 15 de ff ff         ; lea rsi, [rip+NL]
+1570: ba 01 00 00 00
+1575: b8 01 00 00 00
+157a: bf 01 00 00 00
+157f: 0f 05
+1581: e9 84 fa ff ff               ; jmp read_line
+1586: 48 8d 35 5b db ff ff         ; tool_unknown: lea rsi, [rip+PFX]
+158d: ba 16 00 00 00
+1592: b8 01 00 00 00
+1597: bf 01 00 00 00
+159c: 0f 05
+159e: 48 8d b5 00 0c 00 00
+15a5: 48 8b 95 80 0c 00 00
+15ac: b8 01 00 00 00
+15b1: bf 01 00 00 00
+15b6: 0f 05
+15b8: 48 8d 35 13 dd ff ff         ; lea rsi, [rip+CALL_MID]
+15bf: ba 2d 00 00 00
+15c4: b8 01 00 00 00
+15c9: bf 01 00 00 00
+15ce: 0f 05
+15d0: 48 8d 35 03 de ff ff         ; lea rsi, [rip+TOOL_ERR]
+15d7: ba 0c 00 00 00
+15dc: b8 01 00 00 00
+15e1: bf 01 00 00 00
+15e6: 0f 05
+15e8: 48 8d 35 10 dd ff ff         ; lea rsi, [rip+CALL_END]
+15ef: ba 05 00 00 00
+15f4: b8 01 00 00 00
+15f9: bf 01 00 00 00
+15fe: 0f 05
+1600: 48 8d 35 7e dd ff ff         ; lea rsi, [rip+NL]
+1607: ba 01 00 00 00
+160c: b8 01 00 00 00
+1611: bf 01 00 00 00
+1616: 0f 05
+1618: e9 ed f9 ff ff               ; jmp read_line
+161d: 48 8d 35 c4 da ff ff         ; method_nf: lea rsi, [rip+PFX]
+1624: ba 16 00 00 00
+1629: b8 01 00 00 00
+162e: bf 01 00 00 00
+1633: 0f 05
+1635: 48 8d b5 00 0c 00 00
+163c: 48 8b 95 80 0c 00 00
+1643: b8 01 00 00 00
+1648: bf 01 00 00 00
+164d: 0f 05
+164f: 48 8d 35 f9 dc ff ff         ; lea rsi, [rip+METH_TAIL]
+1656: ba 36 00 00 00
+165b: b8 01 00 00 00
+1660: bf 01 00 00 00
+1665: 0f 05
+1667: 48 8d 35 17 dd ff ff         ; lea rsi, [rip+NL]
+166e: ba 01 00 00 00
+1673: b8 01 00 00 00
+1678: bf 01 00 00 00
+167d: 0f 05
+167f: e9 86 f9 ff ff               ; jmp read_line
+1684: 48 8d 35 79 dc ff ff         ; parse_err: lea rsi, [rip+PARSE]
+168b: ba 4b 00 00 00
+1690: b8 01 00 00 00
+1695: bf 01 00 00 00
+169a: 0f 05
+169c: 48 8d 35 e2 dc ff ff         ; lea rsi, [rip+NL]
+16a3: ba 01 00 00 00
+16a8: b8 01 00 00 00
+16ad: bf 01 00 00 00
+16b2: 0f 05
+16b4: e9 51 f9 ff ff               ; jmp read_line
+16b9: 4d 85 e4                     ; eof: test r12, r12
+16bc: 0f 85 9c f9 ff ff            ; jnz got_line
+16c2: b8 e7 00 00 00               ; mov eax, 231
+16c7: 31 ff
+16c9: 0f 05                        ; syscall exit_group
+16cb: eb f5                        ; jmp exit_group; syscall does not terminate fallthrough
+
+; === skip_ws file 0x16cd ===
+16cd: 48 85 f6
+16d0: 74 2c
+16d2: 31 d2
+16d4: 0f b6 0c 17
+16d8: 83 f9 20
+16db: 74 14
+16dd: 83 f9 09
+16e0: 74 0f
+16e2: 83 f9 0a
+16e5: 74 0a
+16e7: 83 f9 0d
+16ea: 74 05
+16ec: 48 89 d0
+16ef: eb 10
+16f1: 48 ff c2
+16f4: 48 39 f2
+16f7: 72 db
+16f9: 48 89 d0
+16fc: eb 03
+16fe: 48 31 c0                     ; empty: xor rax, rax
+1701: c3
+
+; === find_key file 0x1702 ===
+1702: 48 c7 c0 ff ff ff ff
+1709: 4d 31 c0
+170c: 49 39 f0
+170f: 0f 83 18 01 00 00
+1715: 42 80 3c 07 22
+171a: 0f 85 05 01 00 00
+1720: 4d 89 c1
+1723: 49 ff c1
+1726: 4d 89 ca
+1729: 49 39 f2
+172c: 0f 83 fb 00 00 00
+1732: 42 0f b6 04 17
+1737: 83 f8 5c
+173a: 0f 84 11 00 00 00
+1740: 83 f8 22
+1743: 0f 84 11 00 00 00
+1749: 49 ff c2
+174c: e9 d8 ff ff ff
+1751: 49 83 c2 02
+1755: e9 cf ff ff ff
+175a: 4c 89 d0
+175d: 4c 29 c8
+1760: 48 39 c8
+1763: 0f 85 b1 00 00 00
+1769: 4d 31 db
+176c: 49 39 cb
+176f: 0f 84 1b 00 00 00
+1775: 4a 8d 04 0f
+1779: 42 0f b6 04 18
+177e: 42 3a 04 1a
+1782: 0f 85 92 00 00 00
+1788: 49 ff c3
+178b: e9 dc ff ff ff
+1790: 4c 89 d0
+1793: 48 ff c0
+1796: 48 39 f0
+1799: 0f 83 7b 00 00 00
+179f: 80 3c 07 20
+17a3: 0f 84 61 00 00 00
+17a9: 80 3c 07 09
+17ad: 0f 84 57 00 00 00
+17b3: 80 3c 07 0a
+17b7: 0f 84 4d 00 00 00
+17bd: 80 3c 07 0d
+17c1: 0f 84 43 00 00 00
+17c7: 80 3c 07 3a
+17cb: 0f 85 49 00 00 00
+17d1: 48 ff c0
+17d4: 48 39 f0
+17d7: 0f 83 58 00 00 00
+17dd: 80 3c 07 20
+17e1: 0f 84 2b 00 00 00
+17e7: 80 3c 07 09
+17eb: 0f 84 21 00 00 00
+17f1: 80 3c 07 0a
+17f5: 0f 84 17 00 00 00
+17fb: 80 3c 07 0d
+17ff: 0f 84 0d 00 00 00
+1805: e9 2b 00 00 00
+180a: 48 ff c0
+180d: e9 84 ff ff ff
+1812: 48 ff c0
+1815: e9 ba ff ff ff
+181a: 4d 89 d0
+181d: 49 ff c0
+1820: e9 e7 fe ff ff
+1825: 49 ff c0
+1828: e9 df fe ff ff
+182d: 48 c7 c0 ff ff ff ff
+1834: c3
+1835: c3
+
+; === parse_i64 file 0x1836 ===
+1836: 48 31 c0
+1839: 4d 31 c0
+183c: 48 39 f2
+183f: 73 34
+1841: 80 3c 17 2d
+1845: 75 09
+1847: 41 b8 01 00 00 00
+184d: 48 ff c2
+1850: 48 39 f2
+1853: 73 18
+1855: 0f b6 0c 17
+1859: 83 e9 30
+185c: 83 f9 09
+185f: 77 0c
+1861: 48 6b c0 0a
+1865: 48 01 c8
+1868: 48 ff c2
+186b: eb e3
+186d: 4d 85 c0
+1870: 74 03
+1872: 48 f7 d8
+1875: c3
+
+; === match_quoted file 0x1876 ===
+1876: 48 31 c0
+1879: 48 39 f2
+187c: 73 3b
+187e: 80 3c 17 22
+1882: 75 35
+1884: 48 ff c2
+1887: 4d 31 d2
+188a: 4d 39 ca
+188d: 73 17
+188f: 48 39 f2
+1892: 73 25
+1894: 0f b6 0c 17
+1898: 43 3a 0c 10
+189c: 75 1b
+189e: 48 ff c2
+18a1: 49 ff c2
+18a4: eb e4
+18a6: 48 39 f2
+18a9: 73 0e
+18ab: 80 3c 17 22
+18af: 75 08
+18b1: 48 c7 c0 01 00 00 00
+18b8: c3
+18b9: c3

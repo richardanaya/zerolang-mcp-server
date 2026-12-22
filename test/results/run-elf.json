@@ -1,0 +1,66 @@
+{
+  "ok": false,
+  "code": "elf-envelope",
+  "message": "the envelope byte at offset 0 is not the pinned byte",
+  "offset": 4096,
+  "bytesHex": "48",
+  "violatedInvariant": "envelope pin",
+  "elf": {
+    "bytes": 6330,
+    "sha256": "sha256:1ac4c560da2e3ac26431cba51707f139b212b4cbabbed978b60fdb7f555d1cdb",
+    "type": 3,
+    "machine": 62,
+    "entry": 8192,
+    "segments": [
+      {
+        "index": 0,
+        "type": 1,
+        "flags": 4,
+        "perms": "r",
+        "file_offset": 0,
+        "vaddr": 0,
+        "file_size": 998,
+        "memory_size": 998,
+        "align": 4096
+      },
+      {
+        "index": 1,
+        "type": 1,
+        "flags": 5,
+        "perms": "rx",
+        "file_offset": 4096,
+        "vaddr": 8192,
+        "file_size": 2234,
+        "memory_size": 2234,
+        "align": 4096
+      },
+      {
+        "index": 2,
+        "type": 1685382481,
+        "flags": 6,
+        "perms": "rw",
+        "file_offset": 0,
+        "vaddr": 0,
+        "file_size": 0,
+        "memory_size": 0,
+        "align": 16
+      }
+    ],
+    "regions": [],
+    "envelope": {
+      "vaddr": 8192,
+      "file_offset": 4096,
+      "bytes": 151,
+      "sha256": "sha256:17c5c5bb135751e0d429af93957be61ae3b2543261ea3b72b8f9334af8061a16"
+    },
+    "hardening": {
+      "wx": true,
+      "nx_stack": true,
+      "guard_gaps": true,
+      "cet_ibt": false,
+      "cet_shstk": false,
+      "entry_endbr64": false
+    }
+  },
+  "syscalls": []
+}
