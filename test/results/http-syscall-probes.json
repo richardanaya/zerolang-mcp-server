@@ -1,0 +1,58 @@
+[
+  {
+    "syscall": "accept",
+    "number": 43,
+    "exit": 0,
+    "ok": true,
+    "code": "verified",
+    "message": "ELF64 image verified"
+  },
+  {
+    "syscall": "accept4",
+    "number": 288,
+    "exit": 0,
+    "ok": true,
+    "code": "verified",
+    "message": "ELF64 image verified"
+  },
+  {
+    "syscall": "poll",
+    "number": 7,
+    "exit": 0,
+    "ok": true,
+    "code": "verified",
+    "message": "ELF64 image verified"
+  },
+  {
+    "syscall": "epoll_create1",
+    "number": 291,
+    "exit": 0,
+    "ok": true,
+    "code": "verified",
+    "message": "ELF64 image verified"
+  },
+  {
+    "syscall": "epoll_ctl",
+    "number": 233,
+    "exit": 0,
+    "ok": true,
+    "code": "verified",
+    "message": "ELF64 image verified"
+  },
+  {
+    "syscall": "epoll_wait",
+    "number": 232,
+    "exit": 0,
+    "ok": true,
+    "code": "verified",
+    "message": "ELF64 image verified"
+  },
+  {
+    "syscall": "shutdown",
+    "number": 48,
+    "exit": 0,
+    "ok": true,
+    "code": "verified",
+    "message": "ELF64 image verified"
+  }
+]

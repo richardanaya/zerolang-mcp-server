@@ -2,7 +2,7 @@
 
 Toolchain: `vercel-labs/zerolang` `main` at `624a3a15cc65abf08c1855d596d2d144b42148e8`, CLI `zero 0.15.0`.
 
-Outcome: a Linux x86_64 stdio MCP server was authored as hex, packed with `zero pack --executable`, accepted by `zero verify-elf --layout standalone --require-guard-gaps`, and passed the end-to-end session in `test/mcp_stdio_test.py`. The same image is a static PIE with no dynamic linker, which is the right shape for Omarchy / Arch x86_64. The project lifecycle, envelope runner, leaf prover, and guest syscall filter still stop short of a practical MCP workflow.
+Outcome: a Linux x86_64 stdio MCP server and a Linux x86_64 Streamable HTTP MCP server were authored as hex, packed with `zero pack --executable`, accepted by `zero verify-elf --layout standalone --require-guard-gaps`, and passed the end-to-end sessions in `test/mcp_stdio_test.py` and `test/mcp_http_test.py`. Both images are static PIEs with no dynamic linker, which is the right shape for Omarchy / Arch x86_64. The HTTP server listens on `127.0.0.1:8787` and serves only the `add` tool. The project lifecycle, envelope runner, leaf prover, and guest syscall filter still stop short of a practical MCP workflow. Native Linux can run the HTTP image. `zero run-elf` and `guest-exec` cannot.
 
 ## Hard blockers
 
@@ -38,25 +38,50 @@ elf-envelope: the envelope byte at offset 0 is not the pinned byte
 
 `zero run-elf --unverified` does run the server and returns a valid `initialize` result, with `"verified": false`. A verified stdio session through the ZeroLang runner is therefore unavailable for this image.
 
-### 3. Networked MCP cannot be declared to `guest-exec`
+### 3. Networked MCP verifies, runs natively, and dies under `guest-exec`
 
-`zero verify-elf` knows Linux `socket`, `bind`, `listen`, `accept`, and `accept4`. `examples/pingpong` declares those names and passes standalone verification. The sandbox that actually runs images does not:
+The HTTP image `mcp-http/app` passed:
 
 ```text
-guest-exec --elf pingpong --allow-syscalls socket
-{"ok":false,"error":"unknown-syscall","detail":"socket"}
+zero verify-elf --elf mcp-http/app --project mcp-http --layout standalone --require-guard-gaps
+ok=true code=verified message=ELF64 image verified
+sha256=sha256:86df3a2c085ee885cf32b2f8c51a1f6cbc85bffa5c131c8d95c0848f9d1d3d86
+hardening={'wx': True, 'nx_stack': True, 'guard_gaps': True, 'cet_ibt': False, 'cet_shstk': False, 'entry_endbr64': False}
 ```
 
-The default whole-program filter is `elf-static`: `read`, `write`, `writev`, `openat`, `close`, `lseek`, `fstat`, `dup*`, `fcntl`, `newfstatat`, `getdents64`, `readlinkat`, `mmap`, `munmap`, `mprotect`, `brk`, `arch_prctl`, `set_tid_address`, `set_robust_list`, `rseq`, `prlimit64`, `getrandom`, `futex`, `rt_sigreturn`, `ioctl`, `exit`, `exit_group`. It does not include `socket`, `bind`, `listen`, `accept`, `accept4`, `epoll_*`, or `setsockopt`.
+The verified syscall sites are `rt_sigaction`, `socket`, `setsockopt`, `bind`, `listen`, `accept`, `read`, `write`, `close`, and `exit_group`. A native run on this Linux x86_64 VM listened on `127.0.0.1:8787` and passed `test/mcp_http_test.py`.
 
-Running the verified pingpong HTTP server under that default filter dies immediately:
+`zero verify-elf` also accepted the same image after the `accept` site was rewritten, one syscall at a time, to `accept4`, `poll`, `select`, `epoll_create1`, `epoll_ctl`, `epoll_wait`, or `shutdown`, with that name declared in `allowed_syscalls`. Those probes are recorded in `test/results/http-syscall-probes.json`. The verifier rejected the same `poll` rewrite when `poll` was left out of `allowed_syscalls`:
 
 ```text
-guest-exec --elf pingpong --allow-syscalls elf-static
+raw syscall poll (nr 7) at image offset 4358 in authored http_main is not in allowed_syscalls
+```
+
+`io_uring_setup` is outside the catalog:
+
+```text
+unknown syscall "io_uring_setup" in allowed_syscalls for target linux-x86_64
+```
+
+So the verifier is not the networking blocker for a sequential TCP server, and it would also accept the syscall numbers a concurrent `epoll` server needs. The runner is the blocker.
+
+```text
+zero run-elf --elf mcp-http/app --project mcp-http
+elf-envelope: the envelope byte at offset 0 is not the pinned byte
+
+zero run-elf --elf mcp-http/app --unverified
+outcome: seccomp, signal SIGSYS, exit 159
+
+guest-exec --elf mcp-http/app --allow-syscalls socket
+{"ok":false,"error":"unknown-syscall","detail":"socket"}
+
+guest-exec --elf mcp-http/app --allow-syscalls elf-static
 outcome: seccomp, signal SIGSYS, exit 159
 ```
 
-Streamable HTTP / SSE needs a listening socket, HTTP request parsing, and usually concurrent connections. TLS is absent from both the verifier catalog used here and the guest filter. Until `guest-exec` can declare the socket syscalls that `verify-elf` already names, an HTTP MCP server can be verified as bytes and still cannot be executed inside ZeroLang's own runner. A native run outside the sandbox is a separate question; this experiment stayed inside the ZeroLang execution boundary for that check.
+`guest-exec --allow-syscalls` also returned `unknown-syscall` for `accept`, `accept4`, `poll`, `epoll_wait`, `shutdown`, `setsockopt`, `bind`, and `listen`. The default `elf-static` filter is `read`, `write`, `writev`, `openat`, `close`, `lseek`, `fstat`, `dup*`, `fcntl`, `newfstatat`, `getdents64`, `readlinkat`, `mmap`, `munmap`, `mprotect`, `brk`, `arch_prctl`, `set_tid_address`, `set_robust_list`, `rseq`, `prlimit64`, `getrandom`, `futex`, `rt_sigreturn`, `ioctl`, `exit`, `exit_group`.
+
+The earlier pingpong check matches this HTTP image: `verify-elf` can name the socket syscalls, and `guest-exec` cannot run them. Until that gap closes, Streamable HTTP can be verified as bytes and executed only as a native Linux process.
 
 The stdio server only needs `read`, `write`, and `exit_group`. Those three are accepted by both `verify-elf` and `guest-exec`, and the initialize call succeeded under seccomp.
 
@@ -101,7 +126,29 @@ elf-syscall: uncontrolled return at offset 5887 in authored skip_ws prevents pro
 
 A returning helper must also be entered only by `call` to its first byte, and its body may not call, write memory, change `rsp`, or issue a syscall. That rules out ordinary callee-saved spills and any helper that wants to `write` a response itself.
 
-### 7. Profiles and templates do not match a protocol server
+### 7. HTTP/1.1 framing is manual, and the verifier rejects a normal append helper
+
+The HTTP server had to parse a request line, find `\r\n\r\n`, read `Content-Length`, wait for a body that can arrive in a later `read`, copy that body to the front of the frame, build a JSON-RPC response, format a decimal `Content-Length`, and write the status line, headers, and body as separate `write` syscalls. None of that exists as a ZeroLang helper. The working limits are a 4096-byte request buffer, an exact `Content-Length:` match, and one request per connection.
+
+Two verifier rules changed the code shape:
+
+```text
+uncontrolled return at offset 6382 in authored append prevents proving constant syscall numbers
+```
+
+`append` copied bytes into the response buffer and returned. A returning span in a syscall image may not write memory, so the copy was inlined at every response site. That grew `http_main` from 2241 bytes to 3286 bytes, close to the 4096-byte `func-v2` capacity.
+
+```text
+at offset 4175 in authored http_main: rt_sigaction call changes rbp in its basic block, so the handler displacement names another address
+```
+
+`mov rbp, rsp` and the `SIGPIPE` `rt_sigaction` setup were in one straight-line block. The fix was a `jmp` to the next instruction so the handler store and the syscall share a block that does not change `rbp`. pingpong already separates those steps with an earlier loop branch.
+
+A wrong port immediate is silent. `0x224b` is port 8779, not 8787. The server listened, and the client that assumed 8787 got connection refused. The corrected network-order bytes are `22 53`.
+
+Still out of reach in this image: concurrent connections and `epoll`, SSE response streams, TLS, chunked transfer encoding, and a command-line port argument. `verify-elf` would allow the `epoll` and `shutdown` syscall numbers. The missing pieces are the connection table, the parser state per client, and a guest runner that can execute those syscalls.
+
+### 8. Profiles and templates do not match a protocol server
 
 | Profile | Bytes | Frame |
 | --- | --- | --- |
@@ -113,24 +160,24 @@ This server's `server_main` is 1741 bytes and uses a `0x0d00` stack frame for th
 
 ## Ergonomic paper cuts
 
-### 8. Every displacement is manual
+### 9. Every displacement is manual
 
 ZeroLang packs hex. It does not assemble. A one-instruction insertion changes later rulers, `call` displacements, and helper file offsets. RIP-relative `lea` targets are vaddr differences from the following instruction to rodata. `zero lint` on the finished image stopped at `redundant REX prefix` rather than giving a source map of those displacements. `objdump` was the practical check that each `lea` landed on the intended string.
 
 `zero fmt`, `zero lint-offsets`, and `zero offset propose` help with local byte edits. They do not replace a linker for a multi-range ELF with rodata.
 
-### 9. Diagnostics describe verifier invariants, not MCP behavior
+### 10. Diagnostics describe verifier invariants, not MCP behavior
 
 The useful failures were precise: `elf-envelope`, `elf-syscall`, `opcode-not-allowed`, `non-monotone-back-edge`, `unknown-syscall`. None of them say that a response is missing a newline or that `tools/call` ignored `arguments`. Protocol bugs showed up only by running the binary and reading stdout. `zero run-elf --source` can map a fault back to a hex line, but only for an unverified standalone run.
 
-### 10. Host assumptions for Omarchy
+### 11. Host assumptions for Omarchy
 
-The packed file is `ELF 64-bit LSB pie executable, x86-64, statically linked`, and `ldd` reports `not a dynamic executable`. Program headers are one read-only `PT_LOAD`, one executable `PT_LOAD` after a 4 KiB gap, and `GNU_STACK` `RW`. Arch Linux x86_64 and Omarchy can load that image directly. The syscalls it issues are the basic process I/O set. No seccomp policy is installed by the binary itself. A desktop session that already restricts `read`/`write` on the inherited stdin/stdout pipes would be the relevant local constraint; the ELF does not depend on glibc, OpenSSL, or a dynamic loader path.
+Both packed files are `ELF 64-bit LSB pie executable, x86-64, statically linked`, and `ldd` reports `not a dynamic executable`. Program headers are one read-only `PT_LOAD`, one executable `PT_LOAD` after a 4 KiB gap, and `GNU_STACK` `RW`. Arch Linux x86_64 and Omarchy can load either image directly. The HTTP image additionally needs permission to bind `127.0.0.1:8787`. No seccomp policy is installed by either binary. The ELFs do not depend on glibc, OpenSSL, or a dynamic loader path.
 
 ## Highest-leverage ZeroLang changes
 
 1. **Standalone project commands.** Let `create`/`write` publish a syscall program, set `allowed_syscalls`, and make `zero verify --project` and `zero run-elf --project` use `--layout standalone` when the image is not the leaf envelope.
-2. **A guest syscall set that matches `verify-elf`.** `guest-exec` should be able to declare `socket`, `bind`, `listen`, `accept4`, `epoll_create1`, `epoll_ctl`, and `epoll_wait`, which pingpong already verifies. Without that, HTTP MCP cannot be executed under the ZeroLang runner.
+2. **A guest syscall set that matches `verify-elf`.** `guest-exec` should be able to declare `socket`, `setsockopt`, `bind`, `listen`, `accept`, `accept4`, `poll`, `epoll_create1`, `epoll_ctl`, `epoll_wait`, and `shutdown`. `verify-elf` already accepts those names. Without that, the HTTP MCP image can be verified and run natively, and still cannot be executed under the ZeroLang runner.
 3. **An authoring layer above raw displacements.** Even a checked hex assembler for labels, `call`, and RIP-relative `lea` would remove the relocation work that dominated this server. The current rule that bytes are authored directly makes every protocol edit a manual relink.
 4. **Loop proofs for scanners that start at a caller-supplied index.** `find_key`, `parse_i64`, and `match_quoted` are the MCP parser. They fail `non-monotone-back-edge` even though `skip_ws`, which starts at zero, verifies. Protocol parsers need that shape.
 5. **A small verified byte-slice and JSON catalog.** Fixed rodata plus hand-written scans can answer this demo. A real MCP server needs bounded string copy, JSON escaping, and integer formatting as proved leaves that a syscall main is allowed to call.

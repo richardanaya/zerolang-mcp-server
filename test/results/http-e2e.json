@@ -1,0 +1,87 @@
+[
+  {
+    "case": "initialize",
+    "status": 200,
+    "content_length": "149",
+    "content_type": "application/json",
+    "connection": "close",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"zerolang-mcp\",\"version\":\"0.1.0\"}}}"
+  },
+  {
+    "case": "notifications/initialized",
+    "status": 202,
+    "content_length": "0",
+    "content_type": null,
+    "connection": "close",
+    "body": ""
+  },
+  {
+    "case": "tools/list",
+    "status": 200,
+    "content_length": "216",
+    "content_type": "application/json",
+    "connection": "close",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"add\",\"description\":\"Add two integers a and b.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"integer\"},\"b\":{\"type\":\"integer\"}},\"required\":[\"a\",\"b\"]}}]}}"
+  },
+  {
+    "case": "tools/call add 20+22",
+    "status": 200,
+    "content_length": "75",
+    "content_type": "application/json",
+    "connection": "close",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"42\"}]}}"
+  },
+  {
+    "case": "tools/call add -7+3",
+    "status": 200,
+    "content_length": "79",
+    "content_type": "application/json",
+    "connection": "close",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":\"neg\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"-4\"}]}}"
+  },
+  {
+    "case": "tools/call unknown tool",
+    "status": 200,
+    "content_length": "85",
+    "content_type": "application/json",
+    "connection": "close",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"unknown tool\"}]}}"
+  },
+  {
+    "case": "unknown method",
+    "status": 200,
+    "content_length": "77",
+    "content_type": "application/json",
+    "connection": "close",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"
+  },
+  {
+    "case": "malformed JSON",
+    "status": 200,
+    "content_length": "75",
+    "content_type": "application/json",
+    "connection": "close",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"
+  },
+  {
+    "case": "GET /mcp",
+    "status": 405,
+    "content_length": "0",
+    "content_type": null,
+    "connection": "close",
+    "body": ""
+  },
+  {
+    "case": "POST /other",
+    "status": 404,
+    "content_length": "0",
+    "content_type": null,
+    "connection": "close",
+    "body": ""
+  },
+  {
+    "case": "split read add 19+23",
+    "status_line": "HTTP/1.1 200 OK",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"42\"}]}}"
+  }
+]
