@@ -1,0 +1,16 @@
+=== guest-exec accept ===
+{"ok":false,"error":"unknown-syscall","detail":"accept"}
+=== guest-exec accept4 ===
+{"ok":false,"error":"unknown-syscall","detail":"accept4"}
+=== guest-exec poll ===
+{"ok":false,"error":"unknown-syscall","detail":"poll"}
+=== guest-exec epoll_wait ===
+{"ok":false,"error":"unknown-syscall","detail":"epoll_wait"}
+=== guest-exec shutdown ===
+{"ok":false,"error":"unknown-syscall","detail":"shutdown"}
+=== guest-exec setsockopt ===
+{"ok":false,"error":"unknown-syscall","detail":"setsockopt"}
+=== guest-exec bind ===
+{"ok":false,"error":"unknown-syscall","detail":"bind"}
+=== guest-exec listen ===
+{"ok":false,"error":"unknown-syscall","detail":"listen"}

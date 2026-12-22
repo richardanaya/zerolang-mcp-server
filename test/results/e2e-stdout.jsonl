@@ -1,0 +1,9 @@
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"serverInfo":{"name":"zerolang-mcp","version":"0.1.0"}}}
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"add","description":"Add two integers a and b.","inputSchema":{"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}},{"name":"echo","description":"Return the text argument","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}}]}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"42"}]}}
+{"jsonrpc":"2.0","id":"neg","result":{"content":[{"type":"text","text":"-4"}]}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"hello"}]}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"a\"b"}]}}
+{"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"unknown tool"}]}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32601,"message":"Method not found"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}

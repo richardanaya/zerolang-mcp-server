@@ -1,0 +1,162 @@
+{
+  "ok": false,
+  "code": "elf-envelope",
+  "message": "the envelope byte at offset 0 is not the pinned byte",
+  "project": "/workspace/mcp-server",
+  "target": "linux-x86_64",
+  "abi": "zerolang-func-v2",
+  "elf": {
+    "ok": false,
+    "code": "elf-envelope",
+    "message": "the envelope byte at offset 0 is not the pinned byte",
+    "offset": 4096,
+    "bytesHex": "48",
+    "violatedInvariant": "envelope pin",
+    "elf": {
+      "bytes": 6328,
+      "sha256": "sha256:765fe0b79e95c0237b976e98ec9e8f0c392ec471aac1e7960d4b9f5d03b7d3ef",
+      "type": 3,
+      "machine": 62,
+      "entry": 8192,
+      "segments": [
+        {
+          "index": 0,
+          "type": 1,
+          "flags": 4,
+          "perms": "r",
+          "file_offset": 0,
+          "vaddr": 0,
+          "file_size": 998,
+          "memory_size": 998,
+          "align": 4096
+        },
+        {
+          "index": 1,
+          "type": 1,
+          "flags": 5,
+          "perms": "rx",
+          "file_offset": 4096,
+          "vaddr": 8192,
+          "file_size": 2232,
+          "memory_size": 2232,
+          "align": 4096
+        },
+        {
+          "index": 2,
+          "type": 1685382481,
+          "flags": 6,
+          "perms": "rw",
+          "file_offset": 0,
+          "vaddr": 0,
+          "file_size": 0,
+          "memory_size": 0,
+          "align": 16
+        }
+      ],
+      "regions": [],
+      "envelope": {
+        "vaddr": 8192,
+        "file_offset": 4096,
+        "bytes": 151,
+        "sha256": "sha256:245e2e8538ad11e688a1b9f86292dec7d2627ecfc7e75f94cf22e525a3b58d38"
+      },
+      "hardening": {
+        "wx": true,
+        "nx_stack": true,
+        "guard_gaps": true,
+        "cet_ibt": false,
+        "cet_shstk": false,
+        "entry_endbr64": false
+      }
+    },
+    "syscalls": []
+  },
+  "derived_syscalls": [],
+  "ranges": [
+    {
+      "range_id": "server_main",
+      "kind": "authored",
+      "ok": false,
+      "code": "opcode-not-allowed",
+      "message": "syscall: raw system calls are not part of the zerolang-func-v2 profile",
+      "cached": false,
+      "waived_by": null,
+      "bytes": 1739,
+      "offset": 32
+    },
+    {
+      "range_id": "skip_ws",
+      "kind": "authored",
+      "ok": true,
+      "code": "verified",
+      "message": "leaf verified",
+      "cached": false,
+      "waived_by": null,
+      "bytes": 53,
+      "offset": null
+    },
+    {
+      "range_id": "find_key",
+      "kind": "authored",
+      "ok": false,
+      "code": "non-monotone-back-edge",
+      "message": "counter r11: the counter has no bounded value at its update, so a wrap cannot be ruled out",
+      "cached": false,
+      "waived_by": null,
+      "bytes": 308,
+      "offset": 134
+    },
+    {
+      "range_id": "parse_i64",
+      "kind": "authored",
+      "ok": false,
+      "code": "non-monotone-back-edge",
+      "message": "counter rdx: the counter has no bounded value at its update, so a wrap cannot be ruled out",
+      "cached": false,
+      "waived_by": null,
+      "bytes": 64,
+      "offset": 50
+    },
+    {
+      "range_id": "match_quoted",
+      "kind": "authored",
+      "ok": false,
+      "code": "non-monotone-back-edge",
+      "message": "counter r10: the counter has no bounded value at its update, so a wrap cannot be ruled out",
+      "cached": false,
+      "waived_by": null,
+      "bytes": 68,
+      "offset": 43
+    }
+  ],
+  "cached_ranges": 0,
+  "verified_ranges": 5,
+  "audit": {
+    "ok": true,
+    "code": "audited",
+    "message": "0 exceptions active",
+    "project": "/workspace/mcp-server",
+    "exceptions_sha256": null,
+    "total_exceptions": 0,
+    "max_exceptions": 0,
+    "by_kind": {
+      "mem-bounds": 0,
+      "indirect-cf": 0,
+      "loop-termination": 0,
+      "recursion": 0,
+      "raw-syscall": 0,
+      "opcode-ext": 0,
+      "stack-frame": 0
+    },
+    "unsafe_bytes": 0,
+    "total_code_bytes": 2232,
+    "unsafe_byte_pct": 0,
+    "exceptions": [],
+    "problems": []
+  },
+  "lint": {
+    "checked": false,
+    "ok": true,
+    "problems": []
+  }
+}

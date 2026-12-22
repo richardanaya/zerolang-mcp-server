@@ -1,0 +1,68 @@
+{
+  "schema": "zerolang-project-v1",
+  "target": "linux-x86_64",
+  "abi": "zerolang-func-v2",
+  "ranges": [
+    {
+      "range_id": "http_main",
+      "file_offset": 4096,
+      "capacity": 3286,
+      "used_length": 3286,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "find_eoh",
+      "file_offset": 7382,
+      "capacity": 69,
+      "used_length": 69,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "find_lit",
+      "file_offset": 7451,
+      "capacity": 70,
+      "used_length": 70,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "skip_ws",
+      "file_offset": 7521,
+      "capacity": 53,
+      "used_length": 53,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "find_key",
+      "file_offset": 7574,
+      "capacity": 308,
+      "used_length": 308,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "parse_i64",
+      "file_offset": 7882,
+      "capacity": 64,
+      "used_length": 64,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "match_quoted",
+      "file_offset": 7946,
+      "capacity": 68,
+      "used_length": 68,
+      "allowed_edges": []
+    }
+  ],
+  "allowed_syscalls": [
+    "rt_sigaction",
+    "socket",
+    "setsockopt",
+    "bind",
+    "listen",
+    "accept",
+    "read",
+    "write",
+    "close",
+    "exit_group"
+  ]
+}

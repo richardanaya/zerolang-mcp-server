@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "code": "opcode-not-allowed",
+  "message": "redundant REX prefix",
+  "line": null,
+  "file": "/workspace/mcp-server/src/x86_64/mcp.hex"
+}

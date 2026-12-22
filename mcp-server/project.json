@@ -1,0 +1,47 @@
+{
+  "schema": "zerolang-project-v1",
+  "target": "linux-x86_64",
+  "abi": "zerolang-func-v2",
+  "ranges": [
+    {
+      "range_id": "server_main",
+      "file_offset": 4096,
+      "capacity": 1741,
+      "used_length": 1741,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "skip_ws",
+      "file_offset": 5837,
+      "capacity": 53,
+      "used_length": 53,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "find_key",
+      "file_offset": 5890,
+      "capacity": 308,
+      "used_length": 308,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "parse_i64",
+      "file_offset": 6198,
+      "capacity": 64,
+      "used_length": 64,
+      "allowed_edges": []
+    },
+    {
+      "range_id": "match_quoted",
+      "file_offset": 6262,
+      "capacity": 68,
+      "used_length": 68,
+      "allowed_edges": []
+    }
+  ],
+  "allowed_syscalls": [
+    "read",
+    "write",
+    "exit_group"
+  ]
+}
